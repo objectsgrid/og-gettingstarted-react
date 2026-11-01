@@ -8,7 +8,6 @@ const GenericObjects = ({ ogToken }) => {
 
     // const match_type_query_all = "{ \"query\": { \"match_all\"} }";
     // const match_type_deleted = "{ \"query\": { \"match\": {\"deleted\": true} } }";
-    const match_type_false = "{ \"query\": { \"match\": {\"deleted\": false} } }";
 
     useEffect(() => {
         if (!ogToken) {
@@ -34,7 +33,8 @@ const GenericObjects = ({ ogToken }) => {
             return;
         }
 
-        const genericObjectsUrl = 'https://testapis.objectsgrid.com/genericobjects?query=' + match_type_false;
+        // the service excludes deleted objects itself, so no query lists them all
+        const genericObjectsUrl = 'https://testapis.objectsgrid.com/genericobjects';
 
         try {
             const response = await axios.get(genericObjectsUrl, {
