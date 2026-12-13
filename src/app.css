@@ -1,0 +1,38 @@
+:root {
+  --ink: #1d2433;
+  --muted: #5b6475;
+  --line: #d5d9e2;
+  --free: #ffffff;
+  --pick: #2f6fed;
+  --mine: #1f9d55;
+  --taken: #c3c8d2;
+  --bad: #b42318;
+  --good: #1f7a45;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #f6f7f9;
+}
+body { margin: 0; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+header h1 { margin: 0 0 4px; font-size: 1.6rem; }
+header p { margin: 0; color: var(--muted); }
+header .left { margin-top: 8px; color: var(--ink); font-weight: 600; }
+section { margin-top: 24px; }
+.stage { text-align: center; padding: 6px; border-radius: 6px; background: var(--ink); color: #fff; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 14px; }
+.row { display: flex; gap: 6px; align-items: center; justify-content: center; margin-bottom: 6px; }
+.row-name { width: 18px; color: var(--muted); font-size: .8rem; }
+.seat { width: 34px; height: 34px; border-radius: 8px 8px 4px 4px; border: 1px solid var(--line); background: var(--free); color: var(--muted); font-size: .75rem; cursor: pointer; padding: 0; }
+.seat:disabled { cursor: default; }
+.seat.selected { background: var(--pick); border-color: var(--pick); color: #fff; }
+.seat.mine { background: var(--mine); border-color: var(--mine); color: #fff; }
+.seat.taken { background: var(--taken); color: transparent; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; color: var(--muted); font-size: .8rem; }
+.legend .seat { width: 14px; height: 14px; display: inline-block; cursor: default; margin-left: 10px; }
+button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 0; background: var(--pick); color: #fff; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button.link { background: none; color: var(--pick); padding: 0; text-decoration: underline; }
+.message { padding: 10px 12px; border-radius: 6px; background: #fff; border-left: 4px solid var(--muted); }
+.message.error { border-color: var(--bad); }
+.message.ok { border-color: var(--good); }
+ul { padding-left: 20px; }
+footer { margin-top: 40px; color: var(--muted); font-size: .85rem; }

@@ -1,70 +1,82 @@
-# Getting Started with Create React App
+# Concert tickets: an ObjectsGrid demo
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A small React app with [ObjectsGrid](https://objectsgrid.com/) as its whole backend. Anyone sees a concert and its
+seat map; people sign in with Google to reserve seats and cancel them. ObjectsGrid makes sure a seat is sold once
+and the concert never takes more people than it holds, even when two people click the same seat at the same moment.
 
-## Available Scripts
+There is no server of your own: the page talks to ObjectsGrid directly, and ObjectsGrid's access policy decides what
+each visitor may do.
 
-In the project directory, you can run:
+| What | How |
+|---|---|
+| The concert and its hall | An [Event](https://objectsgrid.com/docs/objects/event/) with `maximumAttendeeCapacity` 40, held at a [Place](https://objectsgrid.com/docs/objects/place/) |
+| A booking | A [Reservation](https://objectsgrid.com/docs/objects/reservation/) of the Event, one Ticket per seat (`ticketedSeat`: section, row, number) |
+| Visitors | The account's public API key, limited to this app's origin |
+| Signing in | Google's ID token, exchanged for an ObjectsGrid access token: no client secret anywhere |
+| Who may do what | Seven rules added to the account's [ABAC policy](https://objectsgrid.com/docs/guides/access-control/) (`scripts/policy.rego`) |
+| A seat taken twice | Refused by ObjectsGrid with `409 SEAT_TAKEN`; a full concert with `409 EVENT_FULL` |
 
-### `npm start`
+## Run it
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+You need Node.js 20 or later.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### 1. A Google client
 
-### `npm test`
+In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of
+type **Web application**, and add `http://localhost:5173` to its **Authorized JavaScript origins**. Copy its client
+id. It has a secret too: this app never uses it.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 2. An ObjectsGrid account, set up for the app
 
-### `npm run build`
+```bash
+npm install
+npm run setup -- --google-client-id <your client id>.apps.googleusercontent.com
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+`--access-point US` keeps the data in the US instead of the EU. The first run creates an Organization Account
+without signing in, and then, each run:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+1. adds your Google client to the account's `identityProviders`, so it may sign people in;
+2. adds the app's rules to the account's access policy, once;
+3. limits the public API key to `http://localhost:5173` (add others with `--origin`) and 20,000 requests a month;
+4. creates the hall and the concert, once;
+5. writes `.env.local`, the app's settings.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+The account's API keys and the link that makes you its administrator are in `.objectsgrid-admin.json`. The script
+never prints them, and `.gitignore` keeps both files out of git. Keep that file: ObjectsGrid shows the keys only
+once. To become the account's administrator, open the `bindingUrl` it holds and sign in with Google.
 
-### `npm run eject`
+### 3. Start it
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```bash
+npm run dev
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Open http://localhost:5173. Try it in two windows, signed in as two people: pick the same seat in both and click
+**Reserve** in each. One gets it; the other is told the seat was just taken, and its map refreshes.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## How it works
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+`src/api.js` is everything the app asks ObjectsGrid:
 
-## Learn More
+- **The concert** is `GET /events/{id}`, and the taken seats are `GET /reservations` filtered by the concert and not
+  cancelled. Visitors send the public API key. Lists follow writes by a second or two; the app looks again every
+  five seconds.
+- **Sign-in** posts Google's ID token to `POST /oauth2/token` (token exchange, with the Organization Account as
+  `client_id` and a nonce). The person's User Account is created on their first sign-in. A GraphQL query,
+  `userAccountByIssAndSub`, finds their account and its Person, whom their Reservations are for.
+- **Reserving** is `POST /reservations` with one Ticket per seat. **Cancelling** is `PATCH /reservations/{id}` with
+  `reservationStatus` ReservationCancelled, which frees the seats at once.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+The policy rules (`scripts/policy.rego`) let everyone read the Event, the Place and the Reservations, hide who holds a
+seat from everyone but them, and let people who signed in create Reservations and change or cancel their own.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Limits of a demo
 
-### Code Splitting
+- The access token lasts an hour; the app asks you to sign in again after that rather than refreshing it.
+- Any signed-in person could name someone else's Person as `underName`: the policy can't compare it with the
+  signer's Person. A real app would set it on a server, or check it in a webhook.
+- The hall's layout is in the code (`App.jsx`): rows A to E, eight seats each.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Built for the blog post
+[A Ticketing App With No Backend Code](https://objectsgrid.com/blog/ticketing-app-no-backend-code/).
