@@ -73,13 +73,17 @@ if (!google.clientIds.includes(args['google-client-id'])) {
   console.log('Google client added to identityProviders.');
 }
 
-// 3. The app's rules, added once to the account's policy.
+// 3. The app's rules, at the end of the account's policy after POLICY_MARKER: added the first time, replaced when
+// policy.rego changed.
 const policyID = `abac-policy--${account}`;
 const policy = await call(`/abacpolicies/${policyID}`, { key: admin });
-if (!policy.policy.includes(POLICY_MARKER)) {
-  const rules = readFileSync(new URL('./policy.rego', import.meta.url), 'utf8');
-  await call(`/abacpolicies/${policyID}`, { key: admin, method: 'PUT', body: { ...policy, policy: `${policy.policy}\n${POLICY_MARKER}\n${rules}` } });
-  console.log('Access policy: the tickets app rules added.');
+const rules = readFileSync(new URL('./policy.rego', import.meta.url), 'utf8');
+const at = policy.policy.indexOf(POLICY_MARKER);
+const before = at < 0 ? `${policy.policy}\n` : policy.policy.slice(0, at);
+const wanted = `${before}${POLICY_MARKER}\n${rules}`;
+if (wanted !== policy.policy) {
+  await call(`/abacpolicies/${policyID}`, { key: admin, method: 'PUT', body: { ...policy, policy: wanted } });
+  console.log(`Access policy: the tickets app rules ${at < 0 ? 'added' : 'updated'}.`);
 }
 
 // 4. The public key works only from the app's pages, and within a monthly budget.

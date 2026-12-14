@@ -6,15 +6,21 @@ allow if {
 	input.objectType in {"Event", "Place", "Reservation"}
 }
 
-# Who holds a seat is shown only to them.
+# Who holds a seat is shown only to them. Each hidden field is named in its own rule: ObjectsGrid then knows which
+# fields are hidden, and lets everyone filter on the others, such as reservationFor.
 own_reservation if input.object.meta.createdBy == input.subject.id
 
-redact contains field if {
+someone_elses_reservation if {
 	input.objectType == "Reservation"
 	input.object != null # a new Reservation's own fields are its creator's to set
 	not own_reservation
-	some field in {"underName", "reservedTicket.ticketToken", "reservedTicket.ticketNumber"}
 }
+
+redact contains "underName" if someone_elses_reservation
+
+redact contains "reservedTicket.ticketToken" if someone_elses_reservation
+
+redact contains "reservedTicket.ticketNumber" if someone_elses_reservation
 
 # People who signed in reserve seats, and change or cancel their own Reservations.
 allow if {

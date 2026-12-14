@@ -13,7 +13,7 @@ each visitor may do.
 | A booking | A [Reservation](https://objectsgrid.com/docs/objects/reservation/) of the Event, one Ticket per seat (`ticketedSeat`: section, row, number) |
 | Visitors | The account's public API key, limited to this app's origin |
 | Signing in | Google's ID token, exchanged for an ObjectsGrid access token: no client secret anywhere |
-| Who may do what | Seven rules added to the account's [ABAC policy](https://objectsgrid.com/docs/guides/access-control/) (`scripts/policy.rego`) |
+| Who may do what | Eight rules added to the account's [ABAC policy](https://objectsgrid.com/docs/guides/access-control/) (`scripts/policy.rego`) |
 | A seat taken twice | Refused by ObjectsGrid with `409 SEAT_TAKEN`; a full concert with `409 EVENT_FULL` |
 
 ## Run it
@@ -37,7 +37,7 @@ npm run setup -- --google-client-id <your client id>.apps.googleusercontent.com
 without signing in, and then, each run:
 
 1. adds your Google client to the account's `identityProviders`, so it may sign people in;
-2. adds the app's rules to the account's access policy, once;
+2. adds the app's rules to the account's access policy, or replaces them when `scripts/policy.rego` changed;
 3. limits the public API key to `http://localhost:5173` (add others with `--origin`) and 20,000 requests a month;
 4. creates the hall and the concert, once;
 5. writes `.env.local`, the app's settings.
