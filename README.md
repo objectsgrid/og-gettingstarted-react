@@ -1,7 +1,7 @@
 # Concert tickets: an ObjectsGrid demo
 
 **An AI coding agent built this app from one prompt.** How it went, and the one step a person did:
-[An AI Agent Built This Ticketing App, With No Backend Code](https://objectsgrid.com/blog/ticketing-app-no-backend-code/).
+[An AI Agent Built This Ticketing App, With No Backend Code, using ObjectsGrid](https://objectsgrid.com/blog/ticketing-app-no-backend-code/).
 
 A small React app with [ObjectsGrid](https://objectsgrid.com/) as its whole backend. Anyone sees a concert and its
 seat map; people sign in with Google to reserve seats and cancel them. ObjectsGrid makes sure a seat is sold once
@@ -114,4 +114,4 @@ seat from everyone but them, and let people who signed in create Reservations an
 - The hall's layout is in the code (`App.jsx`): rows A to E, eight seats each.
 
 Built for the blog post
-[An AI Agent Built This Ticketing App, With No Backend Code](https://objectsgrid.com/blog/ticketing-app-no-backend-code/).
+[An AI Agent Built This Ticketing App, With No Backend Code, using ObjectsGrid](https://objectsgrid.com/blog/ticketing-app-no-backend-code/).
