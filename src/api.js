@@ -3,7 +3,6 @@
 
 export const config = {
   api: import.meta.env.VITE_OBJECTSGRID_API || 'https://apis.objectsgrid.com',
-  accessPoint: import.meta.env.VITE_OBJECTSGRID_ACCESS_POINT || 'EU',
   account: import.meta.env.VITE_OBJECTSGRID_ACCOUNT,
   publicKey: import.meta.env.VITE_OBJECTSGRID_PUBLIC_KEY,
   event: import.meta.env.VITE_OBJECTSGRID_EVENT,
@@ -23,7 +22,7 @@ export class ApiError extends Error {
 }
 
 async function call(path, { token, method = 'GET', body, form } = {}) {
-  const headers = { 'X-ObjectsGrid-AccessPoint': config.accessPoint, Authorization: `Bearer ${token || config.publicKey}` };
+  const headers = { Authorization: `Bearer ${token || config.publicKey}` };
   let payload;
   if (form) {
     delete headers.Authorization; // a token request carries its own credentials

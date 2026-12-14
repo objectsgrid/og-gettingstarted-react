@@ -32,8 +32,10 @@ if (!args['google-client-id']) {
 }
 
 async function call(path, { key, method = 'GET', body } = {}) {
-  const headers = { 'X-ObjectsGrid-AccessPoint': ACCESS_POINT, 'Content-Type': 'application/json' };
+  const headers = { 'Content-Type': 'application/json' };
+  // the API key says which region keeps the account; only creating it names the region
   if (key) headers.Authorization = `Bearer ${key}`;
+  else headers['X-ObjectsGrid-AccessPoint'] = ACCESS_POINT;
   const response = await fetch(API + path, { method, headers, body: body && JSON.stringify(body) });
   const text = await response.text();
   if (!response.ok) {
@@ -111,7 +113,6 @@ if (!saved.event) {
 // The page's settings: all public. The admin key stays in SAVED.
 writeFileSync('.env.local', [
   `VITE_OBJECTSGRID_API=${API}`,
-  `VITE_OBJECTSGRID_ACCESS_POINT=${ACCESS_POINT}`,
   `VITE_OBJECTSGRID_ACCOUNT=${account}`,
   `VITE_OBJECTSGRID_PUBLIC_KEY=${saved.bootstrap.anonymous.accessToken}`,
   `VITE_OBJECTSGRID_EVENT=${saved.event}`,
