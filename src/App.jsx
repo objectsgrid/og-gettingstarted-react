@@ -35,9 +35,10 @@ export default function App() {
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  // a token is good for an hour: past it, sign in again
+  // a token is good for an hour: past it (UNAUTHENTICATED), sign in again. Other 401s are the access policy's
+  // refusals, shown as they are.
   const fail = useCallback((error) => {
-    if (error.status === 401 && session) {
+    if (error.code === 'UNAUTHENTICATED' && session) {
       sessionStorage.removeItem('session');
       setSession(null);
       setMessage({ kind: 'info', text: 'Your sign-in expired. Sign in again to reserve.' });

@@ -10,10 +10,10 @@ allow if {
 # fields are hidden, and lets everyone filter on the others, such as reservationFor.
 own_reservation if input.object.meta.createdBy == input.subject.id
 
+# A stored Reservation someone else made. A new one has no meta yet: its fields are its creator's to set.
 someone_elses_reservation if {
 	input.objectType == "Reservation"
-	input.object != null # a new Reservation's own fields are its creator's to set
-	not own_reservation
+	input.object.meta.createdBy != input.subject.id
 }
 
 redact contains "underName" if someone_elses_reservation
