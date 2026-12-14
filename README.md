@@ -23,8 +23,8 @@ You need Node.js 20 or later.
 ### 1. A Google client
 
 In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of
-type **Web application**, and add `http://localhost:5173` to its **Authorized JavaScript origins**. Copy its client
-id. It has a secret too: this app never uses it.
+type **Web application**, and add `http://localhost:5173` and `http://localhost` to its **Authorized JavaScript
+origins**. Copy its client id. It has a secret too: this app never uses it.
 
 ### 2. An ObjectsGrid account, set up for the app
 
