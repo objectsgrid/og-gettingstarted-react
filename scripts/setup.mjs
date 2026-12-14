@@ -92,7 +92,7 @@ await call(`/serviceaccounts/${anonymous}`, { key: admin, method: 'PUT',
 if (!saved.event) {
   const hall = await call('/places', { key: admin, method: 'POST', body: {
     name: [{ at_language: 'en', at_value: 'The Lantern Hall' }],
-    address: { streetAddress: '1 Harbour Street', addressLocality: 'Lisbon', addressCountry: 'PT' },
+    address: { streetAddress: '1 Harbour Street', postalCode: '1100-148', addressLocality: 'Lisbon', addressCountry: 'PT' },
   } });
   const start = new Date(Date.now() + 30 * 24 * 3600 * 1000);
   start.setUTCHours(19, 0, 0, 0);
