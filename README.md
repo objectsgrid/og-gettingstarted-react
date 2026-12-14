@@ -63,8 +63,8 @@ Open http://localhost:5173. Try it in two windows, signed in as two people: pick
   cancelled. Visitors send the public API key. Lists follow writes by a second or two; the app looks again every
   five seconds.
 - **Sign-in** posts Google's ID token to `POST /oauth2/token` (token exchange, with the Organization Account as
-  `client_id` and a nonce). The person's User Account is created on their first sign-in. A GraphQL query,
-  `userAccountByIssAndSub`, finds their account and its Person, whom their Reservations are for.
+  `client_id` and a nonce). The person's User Account is created on their first sign-in. The access token's `sub` is
+  its id: `GET /useraccounts/{id}` gives its Person, whom their Reservations are for.
 - **Reserving** is `POST /reservations` with one Ticket per seat. **Cancelling** is `PATCH /reservations/{id}` with
   `reservationStatus` ReservationCancelled, which frees the seats at once.
 

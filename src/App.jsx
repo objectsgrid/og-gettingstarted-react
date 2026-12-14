@@ -81,7 +81,7 @@ export default function App() {
     try {
       const token = await signIn(credential, nonce);
       const claims = claimsOf(credential);
-      const account = await whoAmI(token, claims.iss, claims.sub);
+      const account = await whoAmI(token);
       const next = { token, userId: account.id, person: account.person, name: claims.given_name || claims.name };
       sessionStorage.setItem('session', JSON.stringify(next));
       setSession(next);

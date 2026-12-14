@@ -71,21 +71,12 @@ export async function signIn(idToken, nonce) {
   return answer.access_token;
 }
 
-// The signed-in person's User Account, found by the issuer and subject of their Google ID token: its id, to tell their
-// Reservations, and its Person, whom their Reservations are for.
-export async function whoAmI(token, iss, sub) {
-  const answer = await call('/graphql', {
-    token,
-    method: 'POST',
-    body: {
-      query: 'query($iss: String!, $sub: String!) { userAccountByIssAndSub(iss: $iss, sub: $sub) { id person } }',
-      variables: { iss, sub },
-    },
-  });
-  if (answer.errors?.length) {
-    throw new ApiError(400, { detail: answer.errors[0].message });
-  }
-  return answer.data.userAccountByIssAndSub;
+// The signed-in person's User Account: its id is the access token's subject, and the account names its Person, whom
+// their Reservations are for. The policy lets a person read their own User Account, not list them.
+export async function whoAmI(token) {
+  const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+  const { sub } = JSON.parse(atob(payload));
+  return call(`/useraccounts/${encodeURIComponent(sub)}`, { token });
 }
 
 // Reserve seats: one Ticket per seat. ObjectsGrid refuses a seat another Reservation holds (409 SEAT_TAKEN) and a
