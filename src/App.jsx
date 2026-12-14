@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
-import { CANCELLED, cancel, config, getEvent, listReservations, reserve, seatKey, seatsOf, signIn, whoAmI } from './api.js';
+import { CANCELLED, cancel, config, getEvent, keepTokens, listReservations, reserve, seatKey, seatsOf, signIn, whoAmI } from './api.js';
 
 // The hall: one section, rows A to E, eight seats each. The Event's maximumAttendeeCapacity matches it (40).
 const SECTION = 'Floor';
@@ -28,11 +28,21 @@ function newNonce() {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// The sign-in lives in this tab's sessionStorage: {tokens, userId, person, name}.
 function loadSession() {
   try {
-    return JSON.parse(sessionStorage.getItem('session')) || null;
+    const session = JSON.parse(sessionStorage.getItem('session'));
+    return session?.tokens ? session : null;
   } catch {
     return null;
+  }
+}
+
+function saveSession(session) {
+  if (session) {
+    sessionStorage.setItem('session', JSON.stringify(session));
+  } else {
+    sessionStorage.removeItem('session');
   }
 }
 
@@ -40,35 +50,50 @@ export default function App() {
   const [event, setEvent] = useState(null);
   const [reservations, setReservations] = useState([]);
   const [recent, setRecent] = useState([]); // [{reservation, at}]: this page's writes the list may not show yet
-  const [session, setSession] = useState(loadSession); // {token, userId, person, name}
+  const [session, setSession] = useState(loadSession);
   const [selected, setSelected] = useState([]);
   const [nonce, setNonce] = useState(newNonce);
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  // a token is good for an hour: past it (UNAUTHENTICATED), sign in again. Other 401s are the access policy's
-  // refusals, shown as they are.
-  const fail = useCallback((error) => {
-    if (error.code === 'UNAUTHENTICATED' && session) {
-      sessionStorage.removeItem('session');
-      setSession(null);
-      setMessage({ kind: 'info', text: 'Your sign-in expired. Sign in again to reserve.' });
-      return;
+  // api.js renews the access token with the refresh token and hands back each new pair, to keep for a reload; null
+  // when the refresh token is refused, and the person has to sign in again.
+  const onTokens = useCallback((tokens) => {
+    setSession((now) => {
+      const next = tokens && now ? { ...now, tokens } : null;
+      saveSession(next);
+      return next;
+    });
+    if (!tokens) {
+      setSelected([]);
+      setMessage({ kind: 'info', text: 'Your sign-in has ended. Sign in again to reserve.' });
     }
-    setMessage({ kind: 'error', text: error.message });
-  }, [session]);
+  }, []);
+
+  // before the first request: a reload signs in with the tokens kept in the session
+  useEffect(() => {
+    keepTokens(session?.tokens || null, onTokens);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // a refused refresh token is told by onTokens; every other error is shown as it is
+  const fail = useCallback((error) => {
+    if (!error.signInEnded) {
+      setMessage({ kind: 'error', text: error.message });
+    }
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
-      const current = await getEvent(session?.token);
+      const current = await getEvent();
       setEvent(current);
-      const list = await listReservations(current.at_id, session?.token);
+      const list = await listReservations(current.at_id);
       setReservations(list);
       setRecent((now) => now.filter(({ reservation, at }) => Date.now() - at < RECENT_MS && !agrees(list, reservation)));
     } catch (error) {
       fail(error);
     }
-  }, [session, fail]);
+  }, [fail]);
 
   // others reserve too: look again every five seconds
   useEffect(() => {
@@ -104,13 +129,15 @@ export default function App() {
     setBusy(true);
     setMessage(null);
     try {
-      const token = await signIn(credential, nonce);
+      const tokens = await signIn(credential, nonce);
+      keepTokens(tokens, onTokens);
       const claims = claimsOf(credential);
-      const account = await whoAmI(token);
-      const next = { token, userId: account.id, person: account.person, name: claims.given_name || claims.name };
-      sessionStorage.setItem('session', JSON.stringify(next));
+      const account = await whoAmI();
+      const next = { tokens, userId: account.id, person: account.person, name: claims.given_name || claims.name };
+      saveSession(next);
       setSession(next);
     } catch (error) {
+      keepTokens(null, onTokens);
       fail(error);
     } finally {
       setNonce(newNonce()); // a nonce is good for one sign-in
@@ -119,7 +146,8 @@ export default function App() {
   }
 
   function signOut() {
-    sessionStorage.removeItem('session');
+    keepTokens(null, onTokens);
+    saveSession(null);
     setSession(null);
     setSelected([]);
   }
@@ -133,7 +161,7 @@ export default function App() {
     setBusy(true);
     setMessage(null);
     try {
-      remember(await reserve(session.token, event, session.person, selected));
+      remember(await reserve(event, session.person, selected));
       setMessage({ kind: 'ok', text: `Reserved: ${selected.map((s) => s.label).join(', ')}.` });
       setSelected([]);
     } catch (error) {
@@ -154,7 +182,7 @@ export default function App() {
   async function onCancel(reservation) {
     setBusy(true);
     try {
-      remember(await cancel(session.token, reservation.id));
+      remember(await cancel(reservation.id));
       setMessage({ kind: 'ok', text: 'Cancelled: the seats are free again.' });
     } catch (error) {
       fail(error);

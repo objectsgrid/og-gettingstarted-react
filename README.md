@@ -65,6 +65,11 @@ Open http://localhost:5173. Try it in two windows, signed in as two people: pick
 - **Sign-in** posts Google's ID token to `POST /oauth2/token` (token exchange, with the Organization Account as
   `client_id` and a nonce). The person's User Account is created on their first sign-in. The access token's `sub` is
   its id: `GET /useraccounts/{id}` gives its Person, whom their Reservations are for.
+- **Staying signed in.** The access token lasts an hour. A minute before it ends, the app trades the refresh token for
+  a new pair (`POST /oauth2/token`, `grant_type=refresh_token`), and does so again if ObjectsGrid answers
+  `UNAUTHENTICATED` anyway. Each refresh token works once, so requests made at the same moment wait for one renewal,
+  and the app keeps the new pair. A refused refresh token (`invalid_grant`: after 100 days, or the account's
+  `refreshTokenLifetimeHours`) ends the sign-in, and the app asks the person to sign in again.
 - **Reserving** is `POST /reservations` with one Ticket per seat. **Cancelling** is `PATCH /reservations/{id}` with
   `reservationStatus` ReservationCancelled, which frees the seats at once.
 
@@ -73,7 +78,9 @@ seat from everyone but them, and let people who signed in create Reservations an
 
 ## Limits of a demo
 
-- The access token lasts an hour; the app asks you to sign in again after that rather than refreshing it.
+- The tokens are kept in the tab's `sessionStorage`, so a reload stays signed in and closing the tab signs out.
+  Script injected into the page could read them: a real app keeps its pages free of third-party script it doesn't
+  trust, or holds the refresh token on a server of its own.
 - Any signed-in person could name someone else's Person as `underName`: the policy can't compare it with the
   signer's Person. A real app would set it on a server, or check it in a webhook.
 - The hall's layout is in the code (`App.jsx`): rows A to E, eight seats each.
