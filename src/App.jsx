@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GoogleLogin } from '@react-oauth/google';
-import { cancel, config, getEvent, listReservations, reserve, seatKey, seatsOf, signIn, whoAmI } from './api.js';
+import { CANCELLED, cancel, config, getEvent, listReservations, reserve, seatKey, seatsOf, signIn, whoAmI } from './api.js';
 
 // The hall: one section, rows A to E, eight seats each. The Event's maximumAttendeeCapacity matches it (40).
 const SECTION = 'Floor';
 const ROWS = ['A', 'B', 'C', 'D', 'E'];
 const SEATS_PER_ROW = 8;
+
+// Lists follow writes by a second or two: what this page just reserved or cancelled is shown from ObjectsGrid's
+// answer until the list agrees, or for at most this long.
+const RECENT_MS = 30000;
+
+// agrees tells whether a list already shows a Reservation as this page last wrote it.
+function agrees(list, reservation) {
+  const listed = list.some((r) => r.id === reservation.id);
+  return reservation.reservationStatus === CANCELLED ? !listed : listed;
+}
 
 // The payload of a JWT, unverified: only to read the issuer and subject the app looks its account up by.
 function claimsOf(idToken) {
@@ -29,6 +39,7 @@ function loadSession() {
 export default function App() {
   const [event, setEvent] = useState(null);
   const [reservations, setReservations] = useState([]);
+  const [recent, setRecent] = useState([]); // [{reservation, at}]: this page's writes the list may not show yet
   const [session, setSession] = useState(loadSession); // {token, userId, person, name}
   const [selected, setSelected] = useState([]);
   const [nonce, setNonce] = useState(newNonce);
@@ -51,7 +62,9 @@ export default function App() {
     try {
       const current = await getEvent(session?.token);
       setEvent(current);
-      setReservations(await listReservations(current.at_id, session?.token));
+      const list = await listReservations(current.at_id, session?.token);
+      setReservations(list);
+      setRecent((now) => now.filter(({ reservation, at }) => Date.now() - at < RECENT_MS && !agrees(list, reservation)));
     } catch (error) {
       fail(error);
     }
@@ -64,17 +77,28 @@ export default function App() {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  // the list, with this page's own writes it doesn't show yet; cancelled ones left out
+  const shown = useMemo(() => {
+    const byId = new Map(reservations.map((r) => [r.id, r]));
+    for (const { reservation } of recent) {
+      byId.set(reservation.id, reservation);
+    }
+    return [...byId.values()].filter((r) => r.reservationStatus !== CANCELLED);
+  }, [reservations, recent]);
+
+  const remember = (reservation) => setRecent((now) => [...now, { reservation, at: Date.now() }]);
+
   const taken = useMemo(() => {
     const seats = new Map();
-    for (const reservation of reservations) {
+    for (const reservation of shown) {
       for (const seat of seatsOf(reservation)) {
         seats.set(seat, reservation.meta?.createdBy === session?.userId ? 'mine' : 'taken');
       }
     }
     return seats;
-  }, [reservations, session]);
+  }, [shown, session]);
 
-  const mine = reservations.filter((r) => session && r.meta?.createdBy === session.userId);
+  const mine = shown.filter((r) => session && r.meta?.createdBy === session.userId);
 
   async function onGoogle({ credential }) {
     setBusy(true);
@@ -109,7 +133,7 @@ export default function App() {
     setBusy(true);
     setMessage(null);
     try {
-      await reserve(session.token, event, session.person, selected);
+      remember(await reserve(session.token, event, session.person, selected));
       setMessage({ kind: 'ok', text: `Reserved: ${selected.map((s) => s.label).join(', ')}.` });
       setSelected([]);
     } catch (error) {
@@ -130,7 +154,7 @@ export default function App() {
   async function onCancel(reservation) {
     setBusy(true);
     try {
-      await cancel(session.token, reservation.id);
+      remember(await cancel(session.token, reservation.id));
       setMessage({ kind: 'ok', text: 'Cancelled: the seats are free again.' });
     } catch (error) {
       fail(error);

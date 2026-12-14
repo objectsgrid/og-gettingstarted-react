@@ -10,7 +10,7 @@ export const config = {
 };
 
 const CONFIRMED = 'https://schema.org/ReservationConfirmed';
-const CANCELLED = 'https://schema.org/ReservationCancelled';
+export const CANCELLED = 'https://schema.org/ReservationCancelled';
 
 // ApiError carries ObjectsGrid's error: its code (such as SEAT_TAKEN) and the message to show.
 export class ApiError extends Error {
