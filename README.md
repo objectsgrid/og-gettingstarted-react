@@ -88,8 +88,9 @@ Open http://localhost:5173. Try it in two windows, signed in as two people: pick
 `src/api.js` is everything the app asks ObjectsGrid:
 
 - **The concert** is `GET /events/{id}`, and the taken seats are `GET /reservations` filtered by the concert and not
-  cancelled. Visitors send the public API key. Lists follow writes by a second or two; the app looks again every
-  five seconds.
+  cancelled. Visitors send the public API key. The app reads them when it opens, after each reservation or
+  cancellation, and when you click **Refresh**: not on a timer, since every request is billed. Lists follow writes by
+  a second or two, so the app shows its own reservations from ObjectsGrid's answer until the list agrees.
 - **Sign-in** posts Google's ID token to `POST /oauth2/token` (token exchange, with the Organization Account as
   `client_id` and a nonce). The person's User Account is created on their first sign-in. The access token's `sub` is
   its id: `GET /useraccounts/{id}` gives its Person, whom their Reservations are for.

@@ -55,6 +55,8 @@ export default function App() {
   const [nonce, setNonce] = useState(newNonce);
   const [message, setMessage] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
 
   // api.js renews the access token with the refresh token and hands back each new pair, to keep for a reload; null
   // when the refresh token is refused, and the person has to sign in again.
@@ -84,22 +86,25 @@ export default function App() {
   }, []);
 
   const refresh = useCallback(async () => {
+    setRefreshing(true);
     try {
       const current = await getEvent();
       setEvent(current);
       const list = await listReservations(current.at_id);
       setReservations(list);
       setRecent((now) => now.filter(({ reservation, at }) => Date.now() - at < RECENT_MS && !agrees(list, reservation)));
+      setUpdatedAt(new Date());
     } catch (error) {
       fail(error);
+    } finally {
+      setRefreshing(false);
     }
   }, [fail]);
 
-  // others reserve too: look again every five seconds
+  // loaded once, and again after each reservation or cancellation; others' reservations show on Refresh. Not on a
+  // timer: every request is billed, and an open tab would keep asking.
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 5000);
-    return () => clearInterval(timer);
   }, [refresh]);
 
   // the list, with this page's own writes it doesn't show yet; cancelled ones left out
@@ -209,6 +214,10 @@ export default function App() {
         {event.remainingAttendeeCapacity !== undefined && (
           <p className="left">{event.remainingAttendeeCapacity} of {event.maximumAttendeeCapacity} places left</p>
         )}
+        <p className="updated">
+          {updatedAt && `Seats as of ${updatedAt.toLocaleTimeString()}. `}
+          <button className="link" disabled={refreshing} onClick={refresh}>{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+        </p>
       </header>
 
       <section aria-label="Seats">
